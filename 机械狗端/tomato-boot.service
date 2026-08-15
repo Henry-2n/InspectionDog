@@ -1,0 +1,30 @@
+[Unit]
+Description=农业AI机器人 - 统一进程管理器
+After=network-online.target multi-user.target
+Wants=network-online.target
+Requires=multi-user.target
+
+[Service]
+Type=simple
+# ==== 改成你的实际用户名与安装路径 ====
+User=YOUR_USERNAME
+Group=YOUR_USERNAME
+WorkingDirectory=/path/to/机械狗端
+ExecStart=/usr/bin/python3 /path/to/机械狗端/supervisor.py
+ExecStop=/bin/kill -s SIGTERM $MAINPID
+
+# 异常退出自动重启
+Restart=always
+RestartSec=5s
+
+# 防止无限重启（60秒内重启超过3次则停止）
+StartLimitBurst=3
+StartLimitIntervalSec=60
+
+# 日志输出到 journald
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=tomato-boot
+
+[Install]
+WantedBy=multi-user.target

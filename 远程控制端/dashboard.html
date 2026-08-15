@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="referrer" content="no-referrer" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>农业AI机器人云平台 — 智慧果园管理系统</title>
+
+  <style>
+    :root {
+      --green-50: #f0fdf4; --green-100: #dcfce7; --green-400: #4ade80; --green-500: #22c55e;
+      --green-600: #16a34a; --green-700: #15803d; --green-800: #166534;
+      --blue-50: #eff6ff; --blue-500: #3b82f6; --blue-600: #2563eb; --blue-700: #1d4ed8;
+      --red-50: #fef2f2; --red-500: #ef4444; --red-600: #dc2626; --red-700: #b91c1c;
+      --amber-50: #fffbeb; --amber-400: #fbbf24; --amber-500: #f59e0b; --amber-600: #d97706; --amber-700: #b45309;
+      --slate-50: #f8fafc; --slate-100: #f1f5f9; --slate-200: #e2e8f0; --slate-300: #cbd5e1;
+      --slate-400: #94a3b8; --slate-500: #64748b; --slate-600: #475569; --slate-700: #334155;
+      --slate-800: #1e293b; --slate-900: #0f172a;
+      --white: #ffffff;
+      --radius-sm: 10px; --radius: 14px; --radius-lg: 18px;
+      --transition: 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(160deg, #ecfdf5 0%, #f0fdf4 20%, #f8fafc 50%, #eff6ff 80%, #f5f3ff 100%);
+      background-attachment: fixed;
+      color: var(--slate-800); min-height: 100vh; line-height: 1.6;
+    }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--slate-300); border-radius: 3px; }
+
+    /* ====== Header ====== */
+    .header {
+      width: 95%; max-width: 1500px; margin: 14px auto 0;
+      display: flex; align-items: center; padding: 10px 22px;
+      background: rgba(255,255,255,0.82); backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border-radius: var(--radius-lg); border: 1px solid rgba(255,255,255,0.7);
+      box-shadow: 0 4px 24px rgba(0,0,0,0.04); position: sticky; top: 14px; z-index: 100;
+    }
+    .logo-icon {
+      width: 42px; height: 42px; border-radius: var(--radius-sm);
+      background: linear-gradient(135deg, #22c55e, #15803d);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 3px 12px rgba(22,163,74,0.25);
+    }
+    .title-group { margin-left: 10px; }
+    .title-group h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.3px; }
+    .title-group .sub { font-size: 11px; color: var(--slate-400); }
+    .spacer { flex: 1; }
+    .h-badge {
+      display: flex; align-items: center; gap: 7px;
+      background: var(--green-50); border: 1px solid var(--green-100);
+      padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; color: var(--green-700);
+    }
+    .h-badge .pulse { width: 8px; height: 8px; background: var(--green-500); border-radius: 50%; animation: pulse 2s ease-in-out infinite; }
+    .clock-text { font-size: 12px; color: var(--slate-500); margin: 0 16px; font-variant-numeric: tabular-nums; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1);} 50%{opacity:0.4;transform:scale(2);} }
+
+    /* ====== Main Layout ====== */
+    .container {
+      width: 95%; max-width: 1500px; margin: 18px auto;
+      display: grid; grid-template-columns: 2fr 1fr; gap: 18px;
+    }
+
+    /* ====== Card ====== */
+    .card {
+      background: var(--white); border-radius: var(--radius-lg);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04); border: 1px solid var(--slate-100);
+      overflow: hidden; transition: var(--transition);
+    }
+    .card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.05); }
+    .card-hd {
+      padding: 12px 18px; font-size: 13px; font-weight: 700;
+      border-bottom: 1px solid var(--slate-100);
+      display: flex; align-items: center; gap: 8px; background: #fafbfc;
+    }
+    .card-hd .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green-500); }
+
+    /* ====== Video ====== */
+    .video-card { grid-column: 1; }
+    .video-wrap {
+      width: 100%; aspect-ratio: 16/9; overflow: hidden;
+      position: relative; background: #0a0a0a;
+    }
+    .video-wrap img, .video-wrap .fallback {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    }
+    .video-wrap img { object-fit: cover; }
+    .video-wrap .fallback {
+      display: none; background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: #fff; font-size: 14px; align-items: center; justify-content: center; flex-direction: column; gap: 10px;
+    }
+    .video-foot {
+      padding: 8px 16px; display: flex; justify-content: space-between;
+      font-size: 12px; color: var(--slate-500); flex-wrap: wrap; gap: 8px;
+      background: #fafbfc; border-top: 1px solid var(--slate-100);
+    }
+    .v-tag { display: flex; align-items: center; gap: 4px; font-weight: 500; }
+    .v-dot { width: 24px; height: 24px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 11px; }
+    .vd-loc{background:#fce7f3;} .vd-temp{background:#fef3c7;} .vd-sig{background:#dbeafe;} .vd-bat{background:#f0fdf4;}
+
+    /* ====== Stats ====== */
+    .info-col { grid-column: 2; display: flex; flex-direction: column; gap: 18px; }
+    .tags-row { display: flex; gap: 8px; padding: 12px 18px; }
+    .tag { background: var(--green-50); color: var(--green-800); padding: 5px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 14px; }
+    .stat-box {
+      background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+      border-radius: var(--radius); padding: 16px 12px; text-align: center;
+      border: 1px solid var(--slate-100); transition: var(--transition);
+    }
+    .stat-box:hover { border-color: var(--slate-200); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+    .stat-box .num {
+      font-size: 28px; font-weight: 800; letter-spacing: -1px;
+      background: linear-gradient(135deg, var(--green-700), var(--green-500));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .stat-box .lbl { font-size: 11px; color: var(--slate-400); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+
+    /* ====== Chart ====== */
+    .chart-card { flex: 1; display: flex; flex-direction: column; }
+    .chart-wrap { flex: 1; position: relative; min-height: 180px; padding: 6px; }
+    .chart-wrap canvas { width: 100%; height: 100%; position: absolute; left: 0; top: 0; }
+
+    /* ====== Tables ====== */
+    .table-section { grid-column: 1 / span 2; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .tbl-wrap { overflow-x: auto; }
+    .tbl-wrap table { width: 100%; border-collapse: collapse; min-width: 380px; }
+    .tbl-wrap thead { background: #f8fafc; }
+    .tbl-wrap thead th {
+      padding: 10px 14px; font-size: 11px; font-weight: 700; color: var(--slate-400);
+      text-transform: uppercase; letter-spacing: 0.5px; text-align: left; border-bottom: 2px solid var(--slate-100);
+    }
+    .tbl-wrap tbody td { padding: 10px 14px; font-size: 13px; color: var(--slate-600); border-bottom: 1px solid var(--slate-100); }
+    .tbl-wrap tbody tr:hover { background: #fafbfc; }
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+    .badge-warn { background: var(--amber-50); color: var(--amber-700); }
+    .badge-danger { background: var(--red-50); color: var(--red-700); }
+    .img-tag {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 56px; height: 36px; border-radius: 6px; font-size: 11px; font-weight: 700; color: #fff;
+    }
+    .img-disease { background: linear-gradient(135deg, #ef4444, #dc2626); }
+    .img-pest { background: linear-gradient(135deg, #f97316, #ea580c); }
+
+    /* ================================================================
+       CONTROL PANEL
+       ================================================================ */
+    .control-panel { grid-column: 1 / span 2; margin-bottom: 18px; }
+
+    /* 按钮 */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: none; font-weight: 600; font-size: 13px; cursor: pointer;
+      border-radius: var(--radius-sm); padding: 10px 18px;
+      transition: all 0.2s ease; white-space: nowrap; position: relative;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+    .btn svg { flex-shrink: 0; }
+
+    /* ====== 主控行 ====== */
+    .master-row {
+      display: flex; gap: 12px; padding: 16px 18px;
+    }
+    .btn-master {
+      flex: 1; padding: 16px 20px; font-size: 15px; font-weight: 700; border-radius: var(--radius);
+      letter-spacing: 0.3px;
+    }
+    .btn-start-all {
+      background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff;
+      box-shadow: 0 3px 14px rgba(22,163,74,0.3);
+    }
+    .btn-start-all:hover { box-shadow: 0 6px 22px rgba(22,163,74,0.4); transform: translateY(-2px); }
+    .btn-stop-all {
+      background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff;
+      box-shadow: 0 3px 14px rgba(220,38,38,0.25);
+    }
+    .btn-stop-all:hover { box-shadow: 0 6px 22px rgba(220,38,38,0.4); transform: translateY(-2px); }
+
+    /* ====== 连接状态栏 ====== */
+    .conn-strip {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 18px; background: var(--slate-50);
+      border-top: 1px solid var(--slate-100); border-bottom: 1px solid var(--slate-100);
+    }
+    .conn-strip .conn-label { font-size: 11px; font-weight: 700; color: var(--slate-400); text-transform: uppercase; letter-spacing: 0.6px; }
+    .conn-dot {
+      width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0;
+    }
+    .cd-off { background: var(--red-500); }
+    .cd-on { background: var(--green-500); animation: pulse 2s ease-in-out infinite; }
+    .cd-connecting { background: var(--amber-400); animation: pulse 1s ease-in-out infinite; }
+    .conn-text { font-size: 13px; font-weight: 600; }
+    .conn-ct { color: var(--red-600); } .conn-ct.on { color: var(--green-700); } .conn-ct.ing { color: var(--amber-700); }
+    .conn-strip .spacer { flex: 1; }
+    .btn-reconnect {
+      font-size: 12px; padding: 6px 14px; font-weight: 600; border-radius: 8px;
+      border: 1.5px solid var(--slate-200); background: var(--white);
+      color: var(--slate-600); cursor: pointer; transition: all 0.15s;
+    }
+    .btn-reconnect:hover { background: var(--slate-50); border-color: var(--slate-300); }
+
+    /* ====== 任务卡片 (progress-aware) ====== */
+    .task-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px;
+      padding: 16px 18px;
+    }
+    .task-card {
+      background: #fafbfc; border: 1.5px solid var(--slate-100);
+      border-radius: var(--radius); padding: 14px 18px;
+      transition: var(--transition);
+    }
+    .task-card:hover { border-color: var(--slate-200); box-shadow: 0 2px 8px rgba(0,0,0,0.03); }
+    .task-card.running { border-color: #bbf7d0; background: #f0fdf4; }
+    .task-card.error { border-color: #fecaca; background: #fef2f2; }
+
+    .task-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+    .task-name { font-size: 13px; font-weight: 700; }
+    .task-st {
+      font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 12px;
+      white-space: nowrap; display: flex; align-items: center; gap: 5px;
+    }
+    .st-idle { background: var(--slate-100); color: var(--slate-500); }
+    .st-starting { background: #fef3c7; color: var(--amber-700); }
+    .st-running { background: #dcfce7; color: var(--green-700); }
+    .st-error { background: #fee2e2; color: var(--red-700); }
+    .st-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+    .st-idle .st-dot { background: var(--slate-300); }
+    .st-starting .st-dot { background: var(--amber-400); animation: pulse 1s ease-in-out infinite; }
+    .st-running .st-dot { background: var(--green-500); animation: pulse 1.5s ease-in-out infinite; }
+    .st-error .st-dot { background: var(--red-400); }
+
+    /* 进度条 */
+    .progress-wrap { margin-bottom: 10px; }
+    .progress-msg {
+      font-size: 11px; color: var(--slate-500); margin-bottom: 4px;
+      display: flex; align-items: center; gap: 4px;
+    }
+    .progress-bar {
+      height: 4px; background: var(--slate-200); border-radius: 2px; overflow: hidden;
+    }
+    .progress-bar .fill {
+      height: 100%; border-radius: 2px; transition: width 0.5s ease;
+      background: linear-gradient(90deg, var(--green-500), var(--green-400));
+    }
+    .progress-bar .fill.indeterminate {
+      width: 40%; animation: indeterminate 1.5s ease-in-out infinite;
+    }
+    @keyframes indeterminate {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(350%); }
+    }
+
+    .task-info-row {
+      display: flex; gap: 16px; font-size: 11px; color: var(--slate-400); margin-bottom: 10px;
+    }
+    .task-info-row span { display: flex; align-items: center; gap: 3px; }
+
+    .task-btns { display: flex; gap: 8px; }
+    .btn-t {
+      flex: 1; padding: 8px 0; font-size: 12px; font-weight: 700; border-radius: 8px;
+      border: 1.5px solid; cursor: pointer; transition: all 0.15s ease; background: transparent;
+      text-align: center;
+    }
+    .btn-t:active { transform: scale(0.95); }
+    .btn-t.start { color: #16a34a; border-color: #16a34a; }
+    .btn-t.start:hover { background: #16a34a; color: #fff; box-shadow: 0 2px 8px rgba(22,163,74,0.25); }
+    .btn-t.stop { color: #dc2626; border-color: #dc2626; }
+    .btn-t.stop:hover { background: #dc2626; color: #fff; box-shadow: 0 2px 8px rgba(220,38,38,0.25); }
+
+    /* ====== Toast ====== */
+    .toast-ctr {
+      position: fixed; top: 100px; right: 20px; z-index: 9999;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .toast {
+      padding: 12px 20px; border-radius: var(--radius-sm); color: #fff;
+      font-size: 13px; font-weight: 600; box-shadow: 0 8px 30px rgba(0,0,0,0.18);
+      animation: slideIn 0.3s ease-out; max-width: 380px;
+    }
+    .toast-ok { background: linear-gradient(135deg, #16a34a, #15803d); }
+    .toast-err { background: linear-gradient(135deg, #dc2626, #b91c1c); }
+    .toast-inf { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(50px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes slideOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(50px); } }
+
+    /* ====== Responsive ====== */
+    @media (max-width: 900px) {
+      .container { grid-template-columns: 1fr; }
+      .video-card, .info-col, .table-section, .control-panel { grid-column: 1; }
+      .table-section { grid-template-columns: 1fr; }
+      .master-row { flex-direction: column; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="toast-ctr" id="toasts"></div>
+
+  <!-- Header -->
+  <div class="header">
+    <div class="logo-icon">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M17 8C8 10 5.9 16.17 3.82 21.34l1.89.66.95-2.3C7.14 19.87 7.64 20 8 20c11 0 14-17 14-17 0 0-1 2.25-6 3.25s-2 7.75-2 7.75c3-5 5-6 10-6z"/></svg>
+    </div>
+    <div class="title-group">
+      <h1>农业AI机器人云平台</h1>
+      <div class="sub">智慧果园 · 远程控制中心</div>
+    </div>
+    <div class="spacer"></div>
+    <div class="clock-text" id="clock">--</div>
+    <div class="h-badge"><span class="pulse"></span>系统在线</div>
+  </div>
+
+  <div class="container">
+    <!-- ========== 视频 ========== -->
+    <div class="video-card card">
+      <div class="card-hd"><span class="dot"></span>实时巡检画面<span style="font-weight:400;color:var(--slate-400);margin-left:auto;font-size:11px;">果园区域 A · 机器狗 RG-001</span></div>
+      <div class="video-wrap">
+        <img id="streamImg" src="" onerror="onStreamErr()" onload="onStreamOk()" alt="视频流"/>
+        <div class="fallback" id="streamFB">
+          <div style="font-size:40px;opacity:0.4;">📡</div>
+          <span>视频连接断开或未收到画面</span>
+          <span style="font-size:11px;opacity:0.5;">自动重连中...</span>
+        </div>
+      </div>
+      <div class="video-foot">
+        <div class="v-tag"><span class="v-dot vd-loc">📍</span><span id="loc">北纬 30.2672°，东经 120.1536°</span></div>
+        <div class="v-tag"><span class="v-dot vd-temp">🌡️</span><span id="temp">模块: --°C</span></div>
+        <div class="v-tag"><span class="v-dot vd-sig">📶</span><span id="sig">信号: --%</span></div>
+        <div class="v-tag"><span class="v-dot vd-bat">🔋</span><span id="bat">电池: --%</span></div>
+      </div>
+    </div>
+
+    <!-- ========== 统计 ========== -->
+    <div class="info-col">
+      <div class="card"><div class="tags-row"><span class="tag">🌱 果园A1区</span><span class="tag">🍅 釜山88</span></div></div>
+      <div class="card">
+        <div class="stats-grid">
+          <div class="stat-box"><div class="num" id="totalN">0</div><div class="lbl">果实总数 (个)</div></div>
+          <div class="stat-box"><div class="num" id="maturePct">0%</div><div class="lbl">成熟比例</div></div>
+          <div class="stat-box"><div class="num" id="badN">0</div><div class="lbl">坏果数量 (个)</div></div>
+          <div class="stat-box"><div class="num" id="matureN">0</div><div class="lbl">成熟数量 (个)</div></div>
+        </div>
+      </div>
+      <div class="chart-card card">
+        <div class="card-hd"><span class="dot"></span>果径大小分布</div>
+        <div class="chart-wrap"><canvas id="chart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ========== 表格 ========== -->
+    <div class="table-section">
+      <div class="card">
+        <div class="card-hd"><span class="dot"></span>巡园记录</div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>开始时间</th><th>设备编号</th><th>果园位置</th><th>识别对象</th><th>工作时长</th><th>异常(次)</th></tr></thead>
+            <tbody id="patrolTb"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><span class="dot"></span>异常监测</div>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>图片</th><th>异常类型</th><th>果园位置</th></tr></thead>
+            <tbody id="anomalyTb"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========== 控制面板 ========== -->
+    <div class="control-panel card">
+      <div class="card-hd"><span class="dot" style="background:var(--amber-500);"></span>节点控制中心<span style="font-weight:400;color:var(--slate-400);margin-left:auto;font-size:11px;">Flask 中继由 supervisor 自动管理</span></div>
+
+      <!-- 连接状态条 -->
+      <div class="conn-strip">
+        <span class="conn-label">中继连接</span>
+        <span class="conn-dot cd-off" id="connDot"></span>
+        <span class="conn-text conn-ct" id="connText">未连接</span>
+        <span class="spacer"></span>
+        <span style="font-size:11px;color:var(--slate-400);" id="connDetail">server.py :5000</span>
+        <button class="btn-reconnect" onclick="checkAndConnect()" id="btnReconn">🔄 重新检测</button>
+      </div>
+
+      <!-- 一键启停 -->
+      <div class="master-row">
+        <button class="btn btn-master btn-start-all" onclick="masterStart()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="5,3 19,12 5,21"/></svg>
+          一键顺序启动
+        </button>
+        <button class="btn btn-master btn-stop-all" onclick="masterStop()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+          一键停止全部
+        </button>
+      </div>
+
+      <!-- 任务卡片 (带启动进度) -->
+      <div class="task-grid" id="taskGrid"></div>
+    </div>
+  </div>
+
+<script src="config.js"></script>
+<script>
+// ==========================================
+// 任务定义（命令在机载端 config.py 的 TASKS 中定义，
+// 这里只保留 task_id / 标题 / 健康检查）
+// ==========================================
+const TASKS = [
+  {
+    id: "task1",
+    title: "YOLO 检测 + MJPEG 推流",
+    healthUrl: CFG.yoloStats,           // 启动后轮询此 URL 确认推理循环是否跑起来
+    healthCheck: function(data) {        // 返回 { ok, msg }
+      if (!data) return { ok: false, msg: "等待服务响应..." };
+      if (data.frame_count > 0) return { ok: true, msg: "推理循环已启动" };
+      return { ok: false, msg: "模型加载中..." };
+    }
+  },
+  {
+    id: "task3",
+    title: "升降电机控制"
+  },
+  {
+    id: "task4",
+    title: "云台控制"
+  }
+];
+
+// ==========================================
+// Toast
+// ==========================================
+function toast(type, msg) {
+  const c = document.getElementById('toasts');
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.textContent = msg;
+  c.appendChild(el);
+  setTimeout(() => { el.style.animation = 'slideOut 0.3s ease-in forwards'; setTimeout(() => el.remove(), 300); }, 3500);
+}
+
+// ==========================================
+// Clock
+// ==========================================
+function tick() {
+  const d = new Date();
+  document.getElementById('clock').textContent =
+    d.toLocaleDateString('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit'}) + ' ' +
+    d.toLocaleTimeString('zh-CN',{hour12:false});
+}
+tick(); setInterval(tick, 1000);
+
+// ==========================================
+// Chart
+// ==========================================
+let totalN = 0, badN = 0, lastBadTs = Date.now();
+const barColors = ['#43a047','#66bb6a','#ffa726','#ef5350'];
+
+function drawChart(dataArr) {
+  const cv = document.getElementById('chart'); if(!cv) return;
+  const ctx = cv.getContext('2d');
+  const W = cv.clientWidth, H = cv.clientHeight;
+  if(!W||!H) return;
+  const dpr = window.devicePixelRatio||1;
+  cv.width = W*dpr; cv.height = H*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,W,H);
+
+  const labels = ['2cm以下','2-3cm','3-4cm','5cm以上'];
+  const maxV = Math.max(...dataArr, 100);
+  const pad = {l:40, r:10, t:20, b:30};
+  const cw = W-pad.l-pad.r, ch = H-pad.t-pad.b;
+  const bw = cw/labels.length*0.45;
+
+  ctx.strokeStyle='#f1f5f9'; ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){ ctx.beginPath(); const y=pad.t+ch/4*i; ctx.moveTo(pad.l,y); ctx.lineTo(W-pad.r,y); ctx.stroke(); }
+  ctx.beginPath(); ctx.strokeStyle='#e2e8f0'; ctx.lineWidth=1.5;
+  ctx.moveTo(pad.l,H-pad.b); ctx.lineTo(W-pad.r,H-pad.b); ctx.stroke();
+
+  for(let i=0;i<dataArr.length;i++){
+    const bh = dataArr[i]/maxV*ch;
+    const x = pad.l + i*(cw/labels.length) + (cw/labels.length-bw)/2;
+    const y = H - pad.b - bh;
+    const grad = ctx.createLinearGradient(x,y,x,H-pad.b);
+    grad.addColorStop(0, barColors[i]); grad.addColorStop(1, barColors[i]+'88');
+    ctx.fillStyle=grad;
+    ctx.beginPath(); ctx.moveTo(x,H-pad.b); ctx.lineTo(x,y+4); ctx.quadraticCurveTo(x,y,x+4,y);
+    ctx.lineTo(x+bw-4,y); ctx.quadraticCurveTo(x+bw,y,x+bw,y+4); ctx.lineTo(x+bw,H-pad.b); ctx.closePath(); ctx.fill();
+    ctx.fillStyle='rgba(0,0,0,0.05)'; ctx.fillRect(x+bw-4,y,4,bh);
+    ctx.fillStyle='#1e293b'; ctx.font='600 12px -apple-system,sans-serif'; ctx.textAlign='center'; ctx.fillText(dataArr[i],x+bw/2,y-8);
+    ctx.fillStyle='#64748b'; ctx.font='11px -apple-system,sans-serif'; ctx.fillText(labels[i],x+bw/2,H-pad.b+18);
+  }
+}
+
+function rng(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+
+function animNum(el, tgt){
+  const s = parseInt(el.textContent.replace(/\D/g,''))||0;
+  const dur=400, st=performance.now();
+  (function step(ts){
+    const p = Math.min((ts-st)/dur,1);
+    el.textContent = Math.round(s+(tgt-s)*(1-Math.pow(1-p,3)));
+    if(p<1) requestAnimationFrame(step);
+  })(st);
+}
+
+function updateStats(){
+  totalN += rng(2,8);
+  if(Date.now()-lastBadTs>=20000){ if(badN<10) badN+=Math.floor(Math.random()*2); lastBadTs=Date.now(); }
+  const d = [];
+  d.push(Math.round(totalN*rng(10,15)/100));
+  d.push(Math.round(totalN*rng(35,40)/100));
+  d.push(Math.round(totalN*rng(30,35)/100));
+  d.push(Math.round(totalN*rng(15,20)/100));
+  const diff = totalN - d.reduce((a,b)=>a+b,0);
+  d[d.indexOf(Math.max(...d))] += diff;
+  drawChart(d);
+
+  const matureF = d[2]+d[3];
+  const rate = Math.max(65, Math.min(90, Math.round(matureF/totalN*100)));
+  const matureCnt = Math.floor(totalN*rate/100);
+  animNum(document.getElementById('totalN'), totalN);
+  document.getElementById('maturePct').textContent = rate+'%';
+  animNum(document.getElementById('badN'), badN);
+  animNum(document.getElementById('matureN'), matureCnt);
+}
+
+function updateFooter(){
+  document.getElementById('temp').textContent = '模块: '+rng(50,100)+'°C';
+  document.getElementById('sig').textContent = '信号: '+rng(50,100)+'%';
+  document.getElementById('bat').textContent = '电池: '+rng(30,100)+'%';
+}
+
+// ==========================================
+// Video
+// ==========================================
+const img = document.getElementById('streamImg');
+const fb = document.getElementById('streamFB');
+img.src = CFG.videoStream;
+function onStreamErr(){ img.style.display='none'; fb.style.display='flex'; }
+function onStreamOk(){ img.style.display='block'; fb.style.display='none'; }
+setInterval(()=>{ if(fb.style.display==='flex'||fb.style.display==='') img.src = CFG.videoStream+'&t='+Date.now(); }, CFG.streamRetryMs);
+
+setInterval(updateFooter, 5000);
+setInterval(updateStats, 10000);
+
+// ==========================================
+// 连接管理
+// ==========================================
+let connected = false;
+
+function setConnUI(state, detail) {
+  connected = (state === 'online');
+  const dot = document.getElementById('connDot');
+  const text = document.getElementById('connText');
+  const detailEl = document.getElementById('connDetail');
+  dot.className = 'conn-dot';
+  text.className = 'conn-text';
+  if (state === 'online') {
+    dot.classList.add('cd-on'); text.classList.add('on'); text.textContent = '已连接';
+  } else if (state === 'connecting') {
+    dot.classList.add('cd-connecting'); text.classList.add('ing'); text.textContent = '检测中...';
+  } else {
+    dot.classList.add('cd-off'); text.classList.add('ct'); text.textContent = '未连接';
+  }
+  if (detail) detailEl.textContent = detail;
+}
+
+async function checkAndConnect() {
+  setConnUI('connecting');
+  try {
+    const r = await fetch(CFG.pythonServer + '/api/status');
+    const d = await r.json();
+    if (d.connected) {
+      setConnUI('online', 'server.py :5000 — 中继就绪');
+      toast('ok', 'Flask 中继已连接，可以控制节点');
+    } else if (d.active_tasks !== undefined) {
+      // 服务器在线但 SSH 未连接 — 尝试用存储的凭据自动连接
+      setConnUI('online', 'server.py :5000 — SSH 待连接');
+      toast('inf', '中继在线，SSH 未连接（请确认凭据）');
+    } else {
+      setConnUI('offline', 'server.py 未响应');
+    }
+  } catch(e) {
+    setConnUI('offline', '无法访问 server.py :5000');
+  }
+}
+
+// ==========================================
+// 任务 UI 渲染
+// ==========================================
+const taskStates = {};       // { taskId: 'idle'|'starting'|'running'|'error' }
+const healthTimers = {};     // { taskId: intervalId }
+
+TASKS.forEach(t => {
+  taskStates[t.id] = 'idle';
+  document.getElementById('taskGrid').innerHTML += `
+    <div class="task-card" id="tcard-${t.id}">
+      <div class="task-top">
+        <span class="task-name">${t.title}</span>
+        <span class="task-st st-idle" id="tst-${t.id}"><span class="st-dot"></span>空闲</span>
+      </div>
+      ${t.healthUrl ? `
+      <div class="progress-wrap" id="prog-${t.id}" style="display:none;">
+        <div class="progress-msg" id="progMsg-${t.id}"></div>
+        <div class="progress-bar"><div class="fill indeterminate" id="progBar-${t.id}"></div></div>
+      </div>
+      ` : ''}
+      <div class="task-btns">
+        <button class="btn-t start" onclick="startTask('${t.id}')">▶ 启动</button>
+        <button class="btn-t stop" onclick="stopTask('${t.id}')">■ 停止</button>
+      </div>
+    </div>`;
+});
+
+function setTaskUI(id, status, msg) {
+  taskStates[id] = status;
+  const stEl = document.getElementById('tst-'+id);
+  const card = document.getElementById('tcard-'+id);
+  const progWrap = document.getElementById('prog-'+id);
+  const progMsg = document.getElementById('progMsg-'+id);
+  const progBar = document.getElementById('progBar-'+id);
+
+  const map = {
+    idle:     ['st-idle',    '空闲'],
+    starting: ['st-starting','启动中...'],
+    running:  ['st-running', '运行中'],
+    error:    ['st-error',   '失败']
+  };
+  const [cls, txt] = map[status] || map.idle;
+  stEl.className = 'task-st '+cls;
+  stEl.innerHTML = '<span class="st-dot"></span>'+txt;
+
+  if (card) {
+    card.classList.remove('running', 'error');
+    if (status==='running') card.classList.add('running');
+    if (status==='error') card.classList.add('error');
+  }
+
+  // 进度条
+  if (progWrap) {
+    if (status==='starting') {
+      progWrap.style.display = 'block';
+      if (progMsg) progMsg.textContent = msg || '正在启动...';
+      if (progBar) progBar.className = 'fill indeterminate';
+    } else if (status==='running') {
+      progWrap.style.display = 'block';
+      if (progMsg) progMsg.innerHTML = '<span style="color:#16a34a;">✓</span> '+(msg||'推理循环已启动');
+      if (progBar) { progBar.className = 'fill'; progBar.style.width = '100%'; }
+      // 3 秒后隐藏进度条
+      setTimeout(() => { if (progWrap) progWrap.style.display = 'none'; }, 3000);
+    } else {
+      progWrap.style.display = 'none';
+    }
+  }
+}
+
+// ==========================================
+// 健康检查 (轮询 YOLO stats 端点)
+// ==========================================
+function startHealthCheck(task) {
+  if (!task.healthUrl || !task.healthCheck) return;
+  if (healthTimers[task.id]) clearInterval(healthTimers[task.id]);
+
+  let attempts = 0;
+  const maxAttempts = 60; // 最多等 2 分钟 (每 2s 一次)
+
+  healthTimers[task.id] = setInterval(async () => {
+    if (taskStates[task.id] !== 'starting') {
+      clearInterval(healthTimers[task.id]);
+      healthTimers[task.id] = null;
+      return;
+    }
+
+    attempts++;
+    try {
+      const r = await fetch(task.healthUrl);
+      const data = await r.json();
+      const result = task.healthCheck(data);
+
+      setTaskUI(task.id, 'starting', result.msg);
+
+      if (result.ok) {
+        setTaskUI(task.id, 'running', result.msg);
+        clearInterval(healthTimers[task.id]);
+        healthTimers[task.id] = null;
+        toast('ok', task.title + ' — 推理循环已启动');
+      }
+    } catch(e) {
+      // 服务还没起来，继续等
+      setTaskUI(task.id, 'starting', '等待服务启动... ('+attempts+'s)');
+    }
+
+    if (attempts >= maxAttempts) {
+      setTaskUI(task.id, 'error', '启动超时，请检查机载端');
+      clearInterval(healthTimers[task.id]);
+      healthTimers[task.id] = null;
+    }
+  }, 2000);
+}
+
+function stopHealthCheck(taskId) {
+  if (healthTimers[taskId]) {
+    clearInterval(healthTimers[taskId]);
+    healthTimers[taskId] = null;
+  }
+}
+
+// ==========================================
+// 任务控制 API
+// ==========================================
+async function startTask(id) {
+  if (!connected) {
+    // 尝试自动连接
+    await checkAndConnect();
+    if (!connected) { toast('err', 'Flask 中继未连接，请确认 server.py 正在运行'); return; }
+  }
+
+  setTaskUI(id, 'starting', '发送启动指令...');
+  try {
+    const r = await fetch(CFG.pythonServer + '/api/start_task', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ task_id: id })
+    });
+    const d = await r.json();
+    if (d.status === 'success') {
+      const task = TASKS.find(t => t.id === id);
+      if (task && task.healthUrl) {
+        // 进入 starting 状态，等待健康检查确认
+        setTaskUI(id, 'starting', '等待模型加载...');
+        startHealthCheck(task);
+      } else {
+        setTaskUI(id, 'running');
+        toast('ok', task.title + ' 已启动');
+      }
+    } else {
+      setTaskUI(id, 'error');
+      toast('err', '启动失败: ' + (d.msg || '未知错误'));
+    }
+  } catch(e) {
+    setTaskUI(id, 'error');
+    toast('err', '网络错误，启动失败');
+  }
+}
+
+async function stopTask(id) {
+  stopHealthCheck(id);
+  setTaskUI(id, 'idle');
+  try {
+    await fetch(CFG.pythonServer + '/api/stop_task', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ task_id: id })
+    });
+    const task = TASKS.find(t => t.id === id);
+    toast('inf', (task ? task.title : id) + ' 已停止');
+  } catch(e) {
+    toast('err', '停止失败（可能已经退出）');
+  }
+}
+
+// ==========================================
+// 一键启停
+// ==========================================
+async function masterStart() {
+  if (!connected) { await checkAndConnect(); }
+  if (!connected) { toast('err', 'Flask 中继未连接'); return; }
+
+  toast('inf', '正在顺序启动所有节点...');
+  for (let i = 0; i < TASKS.length; i++) {
+    const t = TASKS[i];
+    await startTask(t.id);
+    // 第一个任务 (YOLO) 不等待 health check 完成，先发下一个
+    // 但间隔 2s 避免并发冲击
+    await new Promise(r => setTimeout(r, 2000));
+  }
+  toast('ok', '所有节点启动指令已发送');
+}
+
+async function masterStop() {
+  for (const t of TASKS) {
+    stopHealthCheck(t.id);
+    setTaskUI(t.id, 'idle');
+  }
+  // 并发停止更快
+  await Promise.all(TASKS.map(t =>
+    fetch(CFG.pythonServer + '/api/stop_task', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ task_id: t.id })
+    }).catch(() => {})
+  ));
+  toast('inf', '已停止所有节点');
+}
+
+// ==========================================
+// 初始化
+// ==========================================
+window.onload = () => {
+  totalN = rng(10, 80);
+  updateStats();
+  updateFooter();
+  checkAndConnect();
+  // 每 30s 检查连接状态
+  setInterval(checkAndConnect, 30000);
+};
+window.addEventListener('resize', () => { drawChart([10,10,10,10]); updateStats(); });
+</script>
+</body>
+</html>

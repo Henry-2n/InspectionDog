@@ -1,0 +1,15 @@
+# 本机配置（含设备 IP / 路径 / 用户名），请勿提交
+机械狗端/config.py
+远程控制端/config.js
+
+# Claude Code 本地配置（含本机路径 / 权限记录）
+.claude/
+
+# Python 缓存
+__pycache__/
+*.py[cod]
+
+# 模型文件（体积大，自行准备）
+*.engine
+*.pt
+*.onnx

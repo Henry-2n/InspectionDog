@@ -1,0 +1,22 @@
+# ============================================================
+# 机载端 Python 依赖（Jetson / Linux）
+# ============================================================
+flask
+flask-cors
+flask-sock
+opencv-python
+ultralytics
+pyserial
+
+# ============================================================
+# 说明
+# ============================================================
+# 1) siyiA8mini（云台 SDK）不在 PyPI 上，需自行获取源码并放入
+#    PYTHONPATH；gimbal_test.py 依赖其 siyisdk 模块。
+#
+# 2) ultralytics 会自动拉取 torch。Jetson 上请使用 NVIDIA JetPack
+#    提供的 torch wheel（nvidia 官方源），不要直接用 pip 默认的
+#    CPU/CUDA 版本，否则 CUDA/TensorRT 不匹配。
+#
+# 3) opencv-python 在 Jetson 上建议使用系统预编译的 cv2（配合
+#    GStreamer 以支持 RTSP 拉流）。
